@@ -45,6 +45,7 @@
 
     /* Cards da Agenda */
     .card-pedido { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .card-clicavel { cursor: pointer; }
     .card-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .card-cliente { font-weight: 700; font-size: 1rem; color: #1f2937; }
     .badge { font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
@@ -52,6 +53,21 @@
     .b-confirmado { background: #fce7f3; color: #9d174d; }
     .b-entregue { background: #dcfce7; color: #166534; }
     .card-info { font-size: 0.88rem; color: #4b5563; line-height: 1.45; }
+    .dica-abrir { font-size: 0.78rem; color: #be185d; font-weight: 600; margin-top: 6px; display: inline-block; }
+
+    /* Detalhes expandidos */
+    .card-detalhes {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      background: #fdf2f8;
+      border-radius: 8px;
+      border-left: 3px solid #be185d;
+      font-size: 0.85rem;
+      color: #374151;
+      line-height: 1.5;
+    }
+
     .card-acoes { display: flex; gap: 6px; margin-top: 10px; }
     .card-acoes button { margin-top: 0; padding: 8px; font-size: 0.82rem; border-radius: 8px; }
     .btn-mini-whats { background: #16a34a; color: #fff; }
@@ -257,6 +273,15 @@
       document.getElementById("fConfirmado").classList.toggle("active", status === "confirmado");
       document.getElementById("fEntregue").classList.toggle("active", status === "entregue");
       renderizarAgenda();
+    }
+
+    function toggleDetalhes(id) {
+      const box = document.getElementById(`detalhes-${id}`);
+      const dica = document.getElementById(`dica-${id}`);
+      if (!box) return;
+      const aberto = box.style.display === "block";
+      box.style.display = aberto ? "none" : "block";
+      if (dica) dica.textContent = aberto ? "▾ Toque para ver medidas e detalhes" : "▴ Ocultar detalhes";
     }
 
     function formatarDataBR(dataISO) {
@@ -476,15 +501,26 @@
 
         return `
           <div class="card-pedido">
-            <div class="card-topo">
-              <span class="card-cliente">${p.cliente}</span>
-              <span class="badge ${badgeClass}">${badgeLabel}</span>
+            <div class="card-clicavel" onclick="toggleDetalhes(${p.id})">
+              <div class="card-topo">
+                <span class="card-cliente">${p.cliente}</span>
+                <span class="badge ${badgeClass}">${badgeLabel}</span>
+              </div>
+              <div class="card-info">
+                <strong>Peça:</strong> ${p.modelo} (${p.linha})<br>
+                <strong>Entrega:</strong> ${formatarDataBR(p.dataEntrega)}<br>
+                <strong>Total:</strong> ${moeda(p.total)} | <strong>Sinal:</strong> ${moeda(p.sinal)}
+              </div>
+              <span class="dica-abrir" id="dica-${p.id}">▾ Toque para ver medidas e detalhes</span>
             </div>
-            <div class="card-info">
-              <strong>Peça:</strong> ${p.modelo} (${p.linha})<br>
-              <strong>Entrega:</strong> ${formatarDataBR(p.dataEntrega)}<br>
-              <strong>Total:</strong> ${moeda(p.total)} | <strong>Sinal:</strong> ${moeda(p.sinal)}
+
+            <div class="card-detalhes" id="detalhes-${p.id}">
+              <strong>Medidas (cm):</strong> ${p.medidas || "Não informadas"}<br>
+              <strong>Prazo:</strong> ${p.prazo || "A combinar"}<br>
+              <strong>Frete:</strong> ${moeda(p.frete || 0)}<br>
+              <strong>Restante na entrega:</strong> ${moeda((p.total || 0) - (p.sinal || 0))}
             </div>
+
             <div class="card-acoes">${botoes}</div>
           </div>
         `;
