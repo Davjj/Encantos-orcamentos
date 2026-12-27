@@ -19,6 +19,10 @@
     .tab-btn { padding: 11px; border: 1px solid #f472b6; background: #fff; color: #be185d; border-radius: 10px; font-weight: 600; font-size: 0.92rem; cursor: pointer; margin-top: 0; }
     .tab-btn.active { background: #be185d; color: #fff; border-color: #be185d; }
 
+    /* Aviso de edição */
+    .aviso-edicao { display: none; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 10px 12px; border-radius: 10px; font-size: 0.86rem; margin-bottom: 12px; justify-content: space-between; align-items: center; }
+    .aviso-edicao button { width: auto; margin: 0; padding: 5px 10px; font-size: 0.78rem; background: #92400e; color: #fff; border-radius: 6px; }
+
     /* Filtros da Agenda */
     .filtros { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 14px; }
     .filtro-btn { padding: 9px 4px; border: 1px solid #e5e7eb; background: #f9fafb; color: #444; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; margin-top: 0; }
@@ -36,6 +40,7 @@
     .btn-whats { background: #16a34a; color: #fff; margin-top: 10px; }
     .btn-pendente { background: #f59e0b; color: #fff; margin-top: 8px; }
     .btn-confirmar { background: #db2777; color: #fff; margin-top: 8px; }
+    .btn-salvar-edit { background: #2563eb; color: #fff; margin-top: 8px; }
 
     .resultado { display: none; margin-top: 18px; padding: 16px; background: #fce7f3; border-radius: 12px; }
     .resultado h2 { margin: 0 0 10px; font-size: 1.08rem; color: #9d174d; }
@@ -73,6 +78,7 @@
     .btn-mini-whats { background: #16a34a; color: #fff; }
     .btn-mini-ok { background: #be185d; color: #fff; }
     .btn-mini-entregue { background: #2563eb; color: #fff; }
+    .btn-mini-edit { background: #f59e0b; color: #fff; }
     .btn-mini-del { background: #ef4444; color: #fff; width: auto; padding: 8px 12px !important; }
     .vazio { text-align: center; color: #6b7280; font-size: 0.9rem; padding: 24px 10px; }
   </style>
@@ -89,8 +95,16 @@
 
     <!-- ABA 1: CALCULADORA -->
     <div id="abaCalc">
+      <div class="aviso-edicao" id="avisoEdicao">
+        <span>✏️ Editando pedido de <strong id="nomeEdicao"></strong></span>
+        <button onclick="cancelarEdicao()">Cancelar</button>
+      </div>
+
       <label for="cliente">Nome da cliente</label>
       <input type="text" id="cliente" placeholder="Ex: Manu">
+
+      <label for="whatsapp">WhatsApp da cliente (opcional)</label>
+      <input type="tel" id="whatsapp" placeholder="Ex: 91988887777">
 
       <label for="modelo">Modelo da peça</label>
       <select id="modelo" onchange="atualizarCampos()">
@@ -218,8 +232,9 @@
         <div class="linha-res sinal"><span>Sinal (50%):</span> <span id="resSinal">R$ 0,00</span></div>
 
         <button class="btn-whats" onclick="enviarWhatsApp()">Enviar no WhatsApp</button>
-        <button class="btn-pendente" onclick="salvarPedido('pendente')">Salvar como Pendente</button>
-        <button class="btn-confirmar" onclick="salvarPedido('confirmado')">Salvar na Agenda (Confirmado)</button>
+        <button class="btn-salvar-edit" id="btnSalvarEdicao" style="display: none;" onclick="salvarEdicao()">Salvar Alterações</button>
+        <button class="btn-pendente" id="btnSalvarPend" onclick="salvarPedido('pendente')">Salvar como Pendente</button>
+        <button class="btn-confirmar" id="btnSalvarConf" onclick="salvarPedido('confirmado')">Salvar na Agenda (Confirmado)</button>
       </div>
     </div>
 
@@ -238,6 +253,7 @@
     let resumoTexto = "";
     let ultimoOrcamento = null;
     let filtroAtual = "pendente";
+    let editandoId = null;
 
     function carregarPedidos() {
       return JSON.parse(localStorage.getItem("encantos_pedidos") || "[]");
@@ -282,6 +298,19 @@
       const aberto = box.style.display === "block";
       box.style.display = aberto ? "none" : "block";
       if (dica) dica.textContent = aberto ? "▾ Toque para ver medidas e detalhes" : "▴ Ocultar detalhes";
+    }
+
+    function limparNumeroWhats(telefone) {
+      if (!telefone) return "";
+      const nums = telefone.replace(/\D/g, "");
+      if (!nums) return "";
+      return nums.startsWith("55") ? nums : "55" + nums;
+    }
+
+    function gerarLinkWhats(telefone, mensagem) {
+      const num = limparNumeroWhats(telefone);
+      const texto = encodeURIComponent(mensagem);
+      return num ? `https://wa.me/${num}?text=${texto}` : `https://wa.me/?text=${texto}`;
     }
 
     function formatarDataBR(dataISO) {
@@ -339,19 +368,25 @@
 
     function calcular() {
       const cliente = document.getElementById("cliente").value.trim() || "Cliente";
+      const whatsapp = document.getElementById("whatsapp").value.trim();
       const modeloSelecionado = document.getElementById("modelo").value;
       let modelo = modeloSelecionado;
-      const busto = document.getElementById("busto").value || "-";
-      const cintura = document.getElementById("cintura").disabled ? "N/A" : (document.getElementById("cintura").value || "-");
-      const quadril = document.getElementById("quadril").disabled ? "N/A" : (document.getElementById("quadril").value || "-");
-      const comprimento = document.getElementById("comprimento").value || "-";
+      const bustoVal = document.getElementById("busto").value;
+      const cinturaVal = document.getElementById("cintura").disabled ? "" : document.getElementById("cintura").value;
+      const quadrilVal = document.getElementById("quadril").disabled ? "" : document.getElementById("quadril").value;
+      const comprimentoVal = document.getElementById("comprimento").value;
+      const largVal = document.getElementById("larguraOutro").value;
+      const altVal = document.getElementById("alturaOutro").value;
+
+      const busto = bustoVal || "-";
+      const cintura = document.getElementById("cintura").disabled ? "N/A" : (cinturaVal || "-");
+      const quadril = document.getElementById("quadril").disabled ? "N/A" : (quadrilVal || "-");
+      const comprimento = comprimentoVal || "-";
       let textoMedidas = `Busto ${busto} | Cintura ${cintura} | Quadril ${quadril} | Comp. ${comprimento}`;
 
       if (modeloSelecionado === "Outro") {
         modelo = document.getElementById("outroModelo").value.trim() || "Outro";
-        const larg = document.getElementById("larguraOutro").value || "-";
-        const alt = document.getElementById("alturaOutro").value || "-";
-        textoMedidas += ` | Largura ${larg} | Altura ${alt}`;
+        textoMedidas += ` | Largura ${largVal || "-"} | Altura ${altVal || "-"}`;
       }
 
       const linha = document.getElementById("linha").value.trim() || "A definir";
@@ -401,8 +436,9 @@
         `*Valor total:* ${moeda(total)}`;
 
       ultimoOrcamento = {
-        id: Date.now(),
+        id: editandoId || Date.now(),
         cliente,
+        whatsapp,
         modelo,
         linha,
         medidas: textoMedidas,
@@ -411,13 +447,33 @@
         frete: custoFrete,
         total,
         sinal,
-        mensagem: resumoTexto
+        mensagem: resumoTexto,
+        dadosForm: {
+          modeloSelecionado,
+          outroModelo: document.getElementById("outroModelo").value.trim(),
+          busto: bustoVal,
+          cintura: cinturaVal,
+          quadril: quadrilVal,
+          comprimento: comprimentoVal,
+          larguraOutro: largVal,
+          alturaOutro: altVal,
+          precoNovelo: document.getElementById("precoNovelo").value,
+          qtdNovelos: document.getElementById("qtdNovelos").value,
+          horas: document.getElementById("horas").value,
+          valorHora: document.getElementById("valorHora").value,
+          lucro: document.getElementById("lucro").value,
+          kmLoja: document.getElementById("kmLoja").value,
+          kmCliente: document.getElementById("kmCliente").value,
+          consumoMoto: document.getElementById("consumoMoto").value,
+          precoGasolina: document.getElementById("precoGasolina").value,
+          desgasteKm: document.getElementById("desgasteKm").value
+        }
       };
     }
 
     function enviarWhatsApp() {
-      const url = `https://wa.me/?text=${encodeURIComponent(resumoTexto)}`;
-      window.open(url, "_blank");
+      const tel = document.getElementById("whatsapp").value.trim();
+      window.open(gerarLinkWhats(tel, resumoTexto), "_blank");
     }
 
     function salvarPedido(status) {
@@ -429,12 +485,88 @@
         if (digitada) dataFinal = dataBRparaISO(digitada);
       }
 
-      const novo = { ...ultimoOrcamento, dataEntrega: dataFinal, status };
+      const novo = { ...ultimoOrcamento, id: Date.now(), dataEntrega: dataFinal, status };
       const lista = carregarPedidos();
       lista.push(novo);
       salvarPedidosStorage(lista);
 
       mudarFiltro(status);
+      abrirAba("agenda");
+    }
+
+    function editarPedido(id) {
+      const lista = carregarPedidos();
+      const item = lista.find(p => p.id === id);
+      if (!item) return;
+
+      editandoId = id;
+      document.getElementById("cliente").value = item.cliente || "";
+      document.getElementById("whatsapp").value = item.whatsapp || "";
+      document.getElementById("linha").value = item.linha || "";
+      document.getElementById("prazo").value = item.prazo || "";
+      document.getElementById("dataEntrega").value = item.dataEntrega || "";
+
+      if (item.dadosForm) {
+        const f = item.dadosForm;
+        document.getElementById("modelo").value = f.modeloSelecionado || "Top de crochê";
+        atualizarCampos();
+        document.getElementById("outroModelo").value = f.outroModelo || "";
+        document.getElementById("busto").value = f.busto || "";
+        document.getElementById("cintura").value = f.cintura || "";
+        document.getElementById("quadril").value = f.quadril || "";
+        document.getElementById("comprimento").value = f.comprimento || "";
+        document.getElementById("larguraOutro").value = f.larguraOutro || "";
+        document.getElementById("alturaOutro").value = f.alturaOutro || "";
+        document.getElementById("precoNovelo").value = f.precoNovelo || "";
+        document.getElementById("qtdNovelos").value = f.qtdNovelos || "";
+        document.getElementById("horas").value = f.horas || "";
+        document.getElementById("valorHora").value = f.valorHora || "15.00";
+        document.getElementById("lucro").value = f.lucro || "30";
+        document.getElementById("kmLoja").value = f.kmLoja || "";
+        document.getElementById("kmCliente").value = f.kmCliente || "";
+        document.getElementById("consumoMoto").value = f.consumoMoto || "33";
+        document.getElementById("precoGasolina").value = f.precoGasolina || "5.79";
+        document.getElementById("desgasteKm").value = f.desgasteKm || "0.08";
+      } else {
+        document.getElementById("modelo").value = ["Top de crochê", "Saia", "Biquíni", "Vestido", "Conjunto"].includes(item.modelo) ? item.modelo : "Outro";
+        atualizarCampos();
+        if (document.getElementById("modelo").value === "Outro") {
+          document.getElementById("outroModelo").value = item.modelo || "";
+        }
+      }
+
+      document.getElementById("nomeEdicao").textContent = item.cliente;
+      document.getElementById("avisoEdicao").style.display = "flex";
+      document.getElementById("btnSalvarEdicao").style.display = "block";
+      document.getElementById("btnSalvarPend").style.display = "none";
+      document.getElementById("btnSalvarConf").style.display = "none";
+      document.getElementById("resultado").style.display = "none";
+
+      abrirAba("calc");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelarEdicao() {
+      editandoId = null;
+      document.getElementById("avisoEdicao").style.display = "none";
+      document.getElementById("btnSalvarEdicao").style.display = "none";
+      document.getElementById("btnSalvarPend").style.display = "block";
+      document.getElementById("btnSalvarConf").style.display = "block";
+      document.getElementById("resultado").style.display = "none";
+    }
+
+    function salvarEdicao() {
+      if (!editandoId || !ultimoOrcamento) return;
+      const lista = carregarPedidos();
+      const idx = lista.findIndex(p => p.id === editandoId);
+      if (idx === -1) return;
+
+      const statusAntigo = lista[idx].status;
+      lista[idx] = { ...ultimoOrcamento, id: editandoId, status: statusAntigo };
+      salvarPedidosStorage(lista);
+
+      cancelarEdicao();
+      mudarFiltro(statusAntigo);
       abrirAba("agenda");
     }
 
@@ -473,7 +605,7 @@
     function reenviarWhats(id) {
       const item = carregarPedidos().find(p => p.id === id);
       if (!item) return;
-      window.open(`https://wa.me/?text=${encodeURIComponent(item.mensagem)}`, "_blank");
+      window.open(gerarLinkWhats(item.whatsapp, item.mensagem), "_blank");
     }
 
     function renderizarAgenda() {
@@ -497,6 +629,7 @@
         } else if (p.status === "confirmado") {
           botoes += `<button class="btn-mini-entregue" onclick="marcarEntregue(${p.id})">Entregue</button>`;
         }
+        botoes += `<button class="btn-mini-edit" onclick="editarPedido(${p.id})">Editar</button>`;
         botoes += `<button class="btn-mini-del" onclick="apagarPedido(${p.id})">X</button>`;
 
         return `
@@ -515,6 +648,7 @@
             </div>
 
             <div class="card-detalhes" id="detalhes-${p.id}">
+              <strong>WhatsApp:</strong> ${p.whatsapp || "Não informado"}<br>
               <strong>Medidas (cm):</strong> ${p.medidas || "Não informadas"}<br>
               <strong>Prazo:</strong> ${p.prazo || "A combinar"}<br>
               <strong>Frete:</strong> ${moeda(p.frete || 0)}<br>
