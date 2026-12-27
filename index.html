@@ -3,133 +3,251 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Encantos Crochê - Orçamento</title>
+  <title>Encantos Crochê - Orçamentos e Agenda</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="apple-touch-icon" href="logo.png">
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 16px; background: #fdf2f8; color: #333; }
-    .container { max-width: 480px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-    h1 { font-size: 1.4rem; color: #be185d; text-align: center; margin-bottom: 4px; }
-    p.sub { text-align: center; font-size: 0.9rem; color: #666; margin-top: 0; margin-bottom: 20px; }
-    label { display: block; font-weight: 600; font-size: 0.9rem; margin-top: 12px; color: #444; }
-    input, select { width: 100%; padding: 10px 12px; margin-top: 4px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; }
+    body { margin: 0; padding: 14px; background: #fdf2f8; color: #333; }
+    .container { max-width: 480px; margin: 0 auto; background: #fff; padding: 18px; border-radius: 16px; box-shadow: 0 4px 14px rgba(190, 24, 93, 0.08); }
+    h1 { font-size: 1.4rem; color: #be185d; text-align: center; margin: 0 0 4px; }
+    p.sub { text-align: center; font-size: 0.9rem; color: #666; margin: 0 0 14px; }
+
+    /* Abas principais */
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .tab-btn { padding: 11px; border: 1px solid #f472b6; background: #fff; color: #be185d; border-radius: 10px; font-weight: 600; font-size: 0.92rem; cursor: pointer; margin-top: 0; }
+    .tab-btn.active { background: #be185d; color: #fff; border-color: #be185d; }
+
+    /* Filtros da Agenda */
+    .filtros { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+    .filtro-btn { padding: 9px 4px; border: 1px solid #e5e7eb; background: #f9fafb; color: #444; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; margin-top: 0; }
+    .filtro-btn.active.f-pendente { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    .filtro-btn.active.f-confirmado { background: #fce7f3; border-color: #ec4899; color: #9d174d; }
+    .filtro-btn.active.f-entregue { background: #dcfce7; border-color: #22c55e; color: #166534; }
+
+    label { display: block; font-weight: 600; font-size: 0.88rem; margin-top: 12px; color: #444; }
+    input, select { width: 100%; padding: 10px 12px; margin-top: 4px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; }
+    input:disabled { background-color: #e5e7eb; color: #9ca3af; cursor: not-allowed; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    button { width: 100%; padding: 12px; margin-top: 18px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+
+    button { width: 100%; padding: 12px; margin-top: 14px; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
     .btn-calc { background: #be185d; color: #fff; }
     .btn-whats { background: #16a34a; color: #fff; margin-top: 10px; }
-    .resultado { display: none; margin-top: 20px; padding: 16px; background: #fce7f3; border-radius: 12px; }
-    .resultado h2 { margin: 0 0 10px; font-size: 1.1rem; color: #9d174d; }
+    .btn-pendente { background: #f59e0b; color: #fff; margin-top: 8px; }
+    .btn-confirmar { background: #db2777; color: #fff; margin-top: 8px; }
+
+    .resultado { display: none; margin-top: 18px; padding: 16px; background: #fce7f3; border-radius: 12px; }
+    .resultado h2 { margin: 0 0 10px; font-size: 1.08rem; color: #9d174d; }
     .linha-res { display: flex; justify-content: space-between; margin: 6px 0; font-size: 0.95rem; }
-    .total { font-size: 1.25rem; font-weight: 800; color: #831843; border-top: 1px solid #f472b6; padding-top: 8px; margin-top: 8px; }
-    input:disabled { background-color: #e5e7eb; color: #9ca3af; cursor: not-allowed; }
+    .total { font-size: 1.2rem; font-weight: 800; color: #831843; border-top: 1px solid #f472b6; padding-top: 8px; margin-top: 8px; }
+    .sinal { font-size: 0.95rem; font-weight: 700; color: #9d174d; }
+
+    /* Cards da Agenda */
+    .card-pedido { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .card-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .card-cliente { font-weight: 700; font-size: 1rem; color: #1f2937; }
+    .badge { font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .b-pendente { background: #fef3c7; color: #92400e; }
+    .b-confirmado { background: #fce7f3; color: #9d174d; }
+    .b-entregue { background: #dcfce7; color: #166534; }
+    .card-info { font-size: 0.88rem; color: #4b5563; line-height: 1.45; }
+    .card-acoes { display: flex; gap: 6px; margin-top: 10px; }
+    .card-acoes button { margin-top: 0; padding: 8px; font-size: 0.82rem; border-radius: 8px; }
+    .btn-mini-whats { background: #16a34a; color: #fff; }
+    .btn-mini-ok { background: #be185d; color: #fff; }
+    .btn-mini-entregue { background: #2563eb; color: #fff; }
+    .btn-mini-del { background: #ef4444; color: #fff; width: auto; padding: 8px 12px !important; }
+    .vazio { text-align: center; color: #6b7280; font-size: 0.9rem; padding: 24px 10px; }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>Encantos Crochê</h1>
-    <p class="sub">Calculadora de Orçamento</p>
+    <p class="sub">Orçamentos e Agenda de Encomendas</p>
 
-    <label for="cliente">Nome da cliente</label>
-    <input type="text" id="cliente" placeholder="Ex: Maria">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabCalc" onclick="abrirAba('calc')">Calcular Orçamento</button>
+      <button class="tab-btn" id="tabAgenda" onclick="abrirAba('agenda')">Agenda (<span id="contTotal">0</span>)</button>
+    </div>
 
-    <label for="modelo">Modelo da peça</label>
-    <select id="modelo" onchange="atualizarCampos()">
-      <option value="Top de crochê">Top de crochê</option>
-      <option value="Saia">Saia</option>
-      <option value="Biquíni">Biquíni</option>
-      <option value="Vestido">Vestido</option>
-      <option value="Conjunto">Conjunto</option>
-      <option value="Outro">Outro</option>
-    </select>
+    <!-- ABA 1: CALCULADORA -->
+    <div id="abaCalc">
+      <label for="cliente">Nome da cliente</label>
+      <input type="text" id="cliente" placeholder="Ex: Manu">
 
-    <div class="grid-2">
-      <div>
-        <label for="busto">Busto (cm)</label>
-        <input type="number" id="busto" placeholder="Ex: 88">
+      <label for="modelo">Modelo da peça</label>
+      <select id="modelo" onchange="atualizarCampos()">
+        <option value="Top de crochê">Top de crochê</option>
+        <option value="Saia">Saia</option>
+        <option value="Biquíni">Biquíni</option>
+        <option value="Vestido">Vestido</option>
+        <option value="Conjunto">Conjunto</option>
+        <option value="Outro">Outro</option>
+      </select>
+
+      <div class="grid-2">
+        <div>
+          <label for="busto">Busto (cm)</label>
+          <input type="number" id="busto" placeholder="Ex: 88">
+        </div>
+        <div>
+          <label for="cintura">Cintura (cm)</label>
+          <input type="number" id="cintura" placeholder="Ex: 70">
+        </div>
       </div>
-      <div>
-        <label for="cintura">Cintura (cm)</label>
-        <input type="number" id="cintura" placeholder="Ex: 70">
+
+      <div class="grid-2">
+        <div>
+          <label for="quadril">Quadril (cm)</label>
+          <input type="number" id="quadril" placeholder="Ex: 96">
+        </div>
+        <div>
+          <label for="comprimento">Comprimento (cm)</label>
+          <input type="number" id="comprimento" placeholder="Ex: 40">
+        </div>
       </div>
-      <div>
-        <label for="quadril">Quadril (cm)</label>
-        <input type="number" id="quadril" placeholder="Ex: 96">
+
+      <label for="linha">Tipo de linha</label>
+      <input type="text" id="linha" placeholder="Ex: Anne, Cléa, Bella...">
+
+      <div class="grid-2">
+        <div>
+          <label for="precoNovelo">Preço do novelo (R$)</label>
+          <input type="number" id="precoNovelo" step="0.01" placeholder="Ex: 18.50">
+        </div>
+        <div>
+          <label for="qtdNovelos">Qtd. de novelos</label>
+          <input type="number" id="qtdNovelos" step="0.5" placeholder="Ex: 2">
+        </div>
       </div>
-      <div>
-        <label for="comprimento">Comprimento (cm)</label>
-        <input type="number" id="comprimento" placeholder="Ex: 40">
+
+      <div class="grid-2">
+        <div>
+          <label for="horas">Horas de trabalho</label>
+          <input type="number" id="horas" step="0.5" placeholder="Ex: 6">
+        </div>
+        <div>
+          <label for="valorHora">Valor da hora (R$)</label>
+          <input type="number" id="valorHora" step="0.01" value="15.00">
+        </div>
+      </div>
+
+      <label for="lucro">Margem de lucro (%)</label>
+      <input type="number" id="lucro" value="30">
+
+      <div class="grid-2">
+        <div>
+          <label for="kmLoja">Km até o armarinho (só ida)</label>
+          <input type="number" id="kmLoja" step="0.1" placeholder="Ex: 6">
+        </div>
+        <div>
+          <label for="kmCliente">Km até a cliente (só ida)</label>
+          <input type="number" id="kmCliente" step="0.1" placeholder="Ex: 4">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="consumoMoto">Consumo (km/L)</label>
+          <input type="number" id="consumoMoto" step="0.1" value="33">
+        </div>
+        <div>
+          <label for="precoGasolina">Gasolina (R$/L)</label>
+          <input type="number" id="precoGasolina" step="0.01" value="5.79">
+        </div>
+      </div>
+
+      <label for="desgasteKm">Desgaste da moto (R$/km)</label>
+      <input type="number" id="desgasteKm" step="0.01" value="0.08">
+
+      <div class="grid-2">
+        <div>
+          <label for="prazo">Prazo de produção</label>
+          <input type="text" id="prazo" placeholder="Ex: 7 dias úteis">
+        </div>
+        <div>
+          <label for="dataEntrega">Data de entrega</label>
+          <input type="date" id="dataEntrega">
+        </div>
+      </div>
+
+      <button class="btn-calc" onclick="calcular()">Calcular Orçamento</button>
+
+      <div class="resultado" id="resultado">
+        <h2>Resumo do Orçamento</h2>
+        <div class="linha-res"><span>Material:</span> <span id="resMaterial">R$ 0,00</span></div>
+        <div class="linha-res"><span>Mão de obra:</span> <span id="resMaoObra">R$ 0,00</span></div>
+        <div class="linha-res"><span>Frete:</span> <span id="resFrete">R$ 0,00</span></div>
+        <div class="linha-res"><span>Lucro:</span> <span id="resLucro">R$ 0,00</span></div>
+        <div class="linha-res total"><span>Valor Final:</span> <span id="resTotal">R$ 0,00</span></div>
+        <div class="linha-res sinal"><span>Sinal (50%):</span> <span id="resSinal">R$ 0,00</span></div>
+
+        <button class="btn-whats" onclick="enviarWhatsApp()">Enviar no WhatsApp</button>
+        <button class="btn-pendente" onclick="salvarPedido('pendente')">Salvar como Pendente</button>
+        <button class="btn-confirmar" onclick="salvarPedido('confirmado')">Salvar na Agenda (Confirmado)</button>
       </div>
     </div>
 
-    <label for="linha">Tipo de linha</label>
-    <input type="text" id="linha" placeholder="Ex: Anne, Cléa, Bella...">
-
-    <div class="grid-2">
-      <div>
-        <label for="precoNovelo">Preço do novelo (R$)</label>
-        <input type="number" id="precoNovelo" step="0.01" placeholder="Ex: 18.50">
+    <!-- ABA 2: AGENDA -->
+    <div id="abaAgenda" style="display: none;">
+      <div class="filtros">
+        <button class="filtro-btn f-pendente active" id="fPendente" onclick="mudarFiltro('pendente')">Pendentes (<span id="contPendente">0</span>)</button>
+        <button class="filtro-btn f-confirmado" id="fConfirmado" onclick="mudarFiltro('confirmado')">Confirmados (<span id="contConfirmado">0</span>)</button>
+        <button class="filtro-btn f-entregue" id="fEntregue" onclick="mudarFiltro('entregue')">Entregues (<span id="contEntregue">0</span>)</button>
       </div>
-      <div>
-        <label for="qtdNovelos">Qtd. de novelos</label>
-        <input type="number" id="qtdNovelos" step="0.5" placeholder="Ex: 2">
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div>
-        <label for="horas">Horas de trabalho</label>
-        <input type="number" id="horas" step="0.5" placeholder="Ex: 6">
-      </div>
-      <div>
-        <label for="valorHora">Valor da hora (R$)</label>
-        <input type="number" id="valorHora" step="0.01" value="15.00">
-      </div>
-    </div>
-
-    <label for="lucro">Margem de lucro (%)</label>
-    <input type="number" id="lucro" value="30">
-<div class="grid-2">
-      <div>
-        <label for="kmLoja">Km até o armarinho (só ida)</label>
-        <input type="number" id="kmLoja" step="0.1" placeholder="Ex: 6">
-      </div>
-      <div>
-        <label for="kmCliente">Km até a cliente (só ida)</label>
-        <input type="number" id="kmCliente" step="0.1" placeholder="Ex: 4">
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div>
-        <label for="consumoMoto">Consumo (km/L)</label>
-        <input type="number" id="consumoMoto" step="0.1" value="33">
-      </div>
-      <div>
-        <label for="precoGasolina">Gasolina (R$/L)</label>
-        <input type="number" id="precoGasolina" step="0.01" value="5.79">
-      </div>
-    </div>
-
-    <label for="desgasteKm">Desgaste da moto (R$/km)</label>
-    <input type="number" id="desgasteKm" step="0.01" value="0.08">
-    <button class="btn-calc" onclick="calcular()">Calcular Orçamento</button>
-
-    <div class="resultado" id="resultado">
-      <h2>Resumo do Orçamento</h2>
-      <div class="linha-res"><span>Material:</span> <span id="resMaterial">R$ 0,00</span></div>
-      <div class="linha-res"><span>Mão de obra:</span> <span id="resMaoObra">R$ 0,00</span></div>
-      <div class="linha-res"><span>Frete:</span> <span id="resFrete">R$ 0,00</span></div>
-      <div class="linha-res"><span>Lucro:</span> <span id="resLucro">R$ 0,00</span></div>
-      <div class="linha-res total"><span>Valor Final:</span> <span id="resTotal">R$ 0,00</span></div>
-      <button class="btn-whats" onclick="enviarWhatsApp()">Enviar no WhatsApp</button>
+      <div id="listaAgenda"></div>
     </div>
   </div>
 
   <script>
     let resumoTexto = "";
-function atualizarCampos() {
+    let ultimoOrcamento = null;
+    let filtroAtual = "pendente";
+
+    function carregarPedidos() {
+      return JSON.parse(localStorage.getItem("encantos_pedidos") || "[]");
+    }
+
+    function salvarPedidosStorage(lista) {
+      localStorage.setItem("encantos_pedidos", JSON.stringify(lista));
+      atualizarContadores();
+    }
+
+    function atualizarContadores() {
+      const lista = carregarPedidos();
+      const pend = lista.filter(p => p.status === "pendente").length;
+      const conf = lista.filter(p => p.status === "confirmado").length;
+      const entr = lista.filter(p => p.status === "entregue").length;
+      document.getElementById("contPendente").textContent = pend;
+      document.getElementById("contConfirmado").textContent = conf;
+      document.getElementById("contEntregue").textContent = entr;
+      document.getElementById("contTotal").textContent = pend + conf;
+    }
+
+    function abrirAba(aba) {
+      document.getElementById("abaCalc").style.display = aba === "calc" ? "block" : "none";
+      document.getElementById("abaAgenda").style.display = aba === "agenda" ? "block" : "none";
+      document.getElementById("tabCalc").classList.toggle("active", aba === "calc");
+      document.getElementById("tabAgenda").classList.toggle("active", aba === "agenda");
+      if (aba === "agenda") renderizarAgenda();
+    }
+
+    function mudarFiltro(status) {
+      filtroAtual = status;
+      document.getElementById("fPendente").classList.toggle("active", status === "pendente");
+      document.getElementById("fConfirmado").classList.toggle("active", status === "confirmado");
+      document.getElementById("fEntregue").classList.toggle("active", status === "entregue");
+      renderizarAgenda();
+    }
+
+    function formatarDataBR(dataISO) {
+      if (!dataISO) return "A definir";
+      const [ano, mes, dia] = dataISO.split("-");
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    function atualizarCampos() {
       const modelo = document.getElementById("modelo").value;
       const cintura = document.getElementById("cintura");
       const quadril = document.getElementById("quadril");
@@ -149,19 +267,20 @@ function atualizarCampos() {
       }
     }
 
-    atualizarCampos();
     function moeda(valor) {
       return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
 
     function calcular() {
-      const cliente = document.getElementById("cliente").value.trim() || "cliente";
+      const cliente = document.getElementById("cliente").value.trim() || "Cliente";
       const modelo = document.getElementById("modelo").value;
       const busto = document.getElementById("busto").value || "-";
-      const cintura = document.getElementById("cintura").value || "-";
-      const quadril = document.getElementById("quadril").value || "-";
+      const cintura = document.getElementById("cintura").disabled ? "N/A" : (document.getElementById("cintura").value || "-");
+      const quadril = document.getElementById("quadril").disabled ? "N/A" : (document.getElementById("quadril").value || "-");
       const comprimento = document.getElementById("comprimento").value || "-";
       const linha = document.getElementById("linha").value.trim() || "A definir";
+      const prazo = document.getElementById("prazo").value.trim() || "A combinar";
+      const dataEntrega = document.getElementById("dataEntrega").value;
 
       const precoNovelo = parseFloat(document.getElementById("precoNovelo").value) || 0;
       const qtdNovelos = parseFloat(document.getElementById("qtdNovelos").value) || 0;
@@ -184,29 +303,148 @@ function atualizarCampos() {
       const subtotal = custoMaterial + custoMaoObra + custoFrete;
       const lucro = subtotal * (margemLucro / 100);
       const total = subtotal + lucro;
+      const sinal = total / 2;
 
       document.getElementById("resMaterial").textContent = moeda(custoMaterial);
       document.getElementById("resMaoObra").textContent = moeda(custoMaoObra);
       document.getElementById("resFrete").textContent = moeda(custoFrete);
       document.getElementById("resLucro").textContent = moeda(lucro);
       document.getElementById("resTotal").textContent = moeda(total);
+      document.getElementById("resSinal").textContent = moeda(sinal);
       document.getElementById("resultado").style.display = "block";
 
       resumoTexto =
         `Olá, ${cliente}! Segue o orçamento da *Encantos Crochê e Artesanatos*:\n\n` +
         `• *Peça:* ${modelo}\n` +
         `• *Linha:* ${linha}\n` +
-        `• *Medidas (cm):* Busto ${busto} | Cintura ${cintura} | Quadril ${quadril} | Comp. ${comprimento}\n\n` +
+        `• *Medidas (cm):* Busto ${busto} | Cintura ${cintura} | Quadril ${quadril} | Comp. ${comprimento}\n` +
         `• *Frete:* ${moeda(custoFrete)}\n` +
+        `• *Prazo:* ${prazo}\n` +
+        (dataEntrega ? `• *Previsão de entrega:* ${formatarDataBR(dataEntrega)}\n` : "") +
+        `• *Sinal (50%):* ${moeda(sinal)}\n` +
         `*Valor total:* ${moeda(total)}`;
+
+      ultimoOrcamento = {
+        id: Date.now(),
+        cliente,
+        modelo,
+        linha,
+        medidas: `Busto ${busto} | Cintura ${cintura} | Quadril ${quadril} | Comp. ${comprimento}`,
+        prazo,
+        dataEntrega,
+        frete: custoFrete,
+        total,
+        sinal,
+        mensagem: resumoTexto
+      };
     }
 
     function enviarWhatsApp() {
       const url = `https://wa.me/?text=${encodeURIComponent(resumoTexto)}`;
       window.open(url, "_blank");
     }
+
+    function salvarPedido(status) {
+      if (!ultimoOrcamento) return;
+
+      let dataFinal = ultimoOrcamento.dataEntrega;
+      if (status === "confirmado" && !dataFinal) {
+        const digitada = prompt("Digite a data de entrega (AAAA-MM-DD), ex: 2027-02-15:");
+        if (digitada) dataFinal = digitada.trim();
+      }
+
+      const novo = { ...ultimoOrcamento, dataEntrega: dataFinal, status };
+      const lista = carregarPedidos();
+      lista.push(novo);
+      salvarPedidosStorage(lista);
+
+      mudarFiltro(status);
+      abrirAba("agenda");
+    }
+
+    function confirmarPendente(id) {
+      const lista = carregarPedidos();
+      const item = lista.find(p => p.id === id);
+      if (!item) return;
+
+      const novaData = prompt("Confirme a data de entrega (AAAA-MM-DD):", item.dataEntrega || "2027-02-15");
+      if (novaData === null) return;
+
+      item.dataEntrega = novaData.trim();
+      item.status = "confirmado";
+      salvarPedidosStorage(lista);
+      mudarFiltro("confirmado");
+    }
+
+    function marcarEntregue(id) {
+      const lista = carregarPedidos();
+      const item = lista.find(p => p.id === id);
+      if (!item) return;
+
+      item.status = "entregue";
+      salvarPedidosStorage(lista);
+      mudarFiltro("entregue");
+    }
+
+    function apagarPedido(id) {
+      if (!confirm("Deseja realmente apagar este pedido?")) return;
+      const lista = carregarPedidos().filter(p => p.id !== id);
+      salvarPedidosStorage(lista);
+      renderizarAgenda();
+    }
+
+    function reenviarWhats(id) {
+      const item = carregarPedidos().find(p => p.id === id);
+      if (!item) return;
+      window.open(`https://wa.me/?text=${encodeURIComponent(item.mensagem)}`, "_blank");
+    }
+
+    function renderizarAgenda() {
+      const container = document.getElementById("listaAgenda");
+      let lista = carregarPedidos().filter(p => p.status === filtroAtual);
+
+      // Ordena pela data de entrega mais próxima
+      lista.sort((a, b) => (a.dataEntrega || "9999-12-31").localeCompare(b.dataEntrega || "9999-12-31"));
+
+      if (lista.length === 0) {
+        container.innerHTML = `<div class="vazio">Nenhum pedido em <strong>${filtroAtual}</strong> ainda.</div>`;
+        return;
+      }
+
+      container.innerHTML = lista.map(p => {
+        const badgeClass = p.status === "pendente" ? "b-pendente" : p.status === "confirmado" ? "b-confirmado" : "b-entregue";
+        const badgeLabel = p.status === "pendente" ? "Pendente" : p.status === "confirmado" ? "Confirmado" : "Entregue";
+
+        let botoes = `<button class="btn-mini-whats" onclick="reenviarWhats(${p.id})">WhatsApp</button>`;
+        if (p.status === "pendente") {
+          botoes += `<button class="btn-mini-ok" onclick="confirmarPendente(${p.id})">Confirmar</button>`;
+        } else if (p.status === "confirmado") {
+          botoes += `<button class="btn-mini-entregue" onclick="marcarEntregue(${p.id})">Entregue</button>`;
+        }
+        botoes += `<button class="btn-mini-del" onclick="apagarPedido(${p.id})">X</button>`;
+
+        return `
+          <div class="card-pedido">
+            <div class="card-topo">
+              <span class="card-cliente">${p.cliente}</span>
+              <span class="badge ${badgeClass}">${badgeLabel}</span>
+            </div>
+            <div class="card-info">
+              <strong>Peça:</strong> ${p.modelo} (${p.linha})<br>
+              <strong>Entrega:</strong> ${formatarDataBR(p.dataEntrega)}<br>
+              <strong>Total:</strong> ${moeda(p.total)} | <strong>Sinal:</strong> ${moeda(p.sinal)}
+            </div>
+            <div class="card-acoes">${botoes}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    atualizarCampos();
+    atualizarContadores();
+
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js');
+      navigator.serviceWorker.register('sw.js');
     }
   </script>
 </body>
