@@ -86,6 +86,11 @@
         <option value="Outro">Outro</option>
       </select>
 
+      <div id="divOutroNome" style="display: none;">
+        <label for="outroModelo">Qual é a peça?</label>
+        <input type="text" id="outroModelo" placeholder="Ex: Bolsa, Sousplat, Tapete...">
+      </div>
+
       <div class="grid-2">
         <div>
           <label for="busto">Busto (cm)</label>
@@ -108,6 +113,19 @@
         </div>
       </div>
 
+      <div id="medidasOutro" style="display: none;">
+        <div class="grid-2">
+          <div>
+            <label for="larguraOutro">Largura (cm)</label>
+            <input type="number" id="larguraOutro" placeholder="Ex: 30">
+          </div>
+          <div>
+            <label for="alturaOutro">Altura (cm)</label>
+            <input type="number" id="alturaOutro" placeholder="Ex: 15">
+          </div>
+        </div>
+      </div>
+
       <label for="linha">Tipo de linha</label>
       <input type="text" id="linha" placeholder="Ex: Anne, Cléa, Bella...">
 
@@ -124,7 +142,7 @@
 
       <div class="grid-2">
         <div>
-          <label for="horas">Horas de trabalho</label>
+          <label for="horas">Horas de trabalho (total)</label>
           <input type="number" id="horas" step="0.5" placeholder="Ex: 6">
         </div>
         <div>
@@ -247,23 +265,46 @@
       return `${dia}/${mes}/${ano}`;
     }
 
+    function dataBRparaISO(texto) {
+      if (!texto) return "";
+      const partes = texto.trim().split(/[-\/]/);
+      if (partes.length === 3 && partes[0].length === 2) {
+        return `${partes[2]}-${partes[1]}-${partes[0]}`;
+      }
+      return texto.trim();
+    }
+
     function atualizarCampos() {
       const modelo = document.getElementById("modelo").value;
       const cintura = document.getElementById("cintura");
       const quadril = document.getElementById("quadril");
+      const divOutroNome = document.getElementById("divOutroNome");
+      const medidasOutro = document.getElementById("medidasOutro");
 
-      if (modelo === "Top de crochê") {
-        cintura.value = "";
-        quadril.value = "";
-        cintura.disabled = true;
-        quadril.disabled = true;
-        cintura.placeholder = "Não se aplica";
-        quadril.placeholder = "Não se aplica";
-      } else {
+      if (modelo === "Outro") {
+        divOutroNome.style.display = "block";
+        medidasOutro.style.display = "block";
         cintura.disabled = false;
         quadril.disabled = false;
         cintura.placeholder = "Ex: 70";
         quadril.placeholder = "Ex: 96";
+      } else {
+        divOutroNome.style.display = "none";
+        medidasOutro.style.display = "none";
+
+        if (modelo === "Top de crochê") {
+          cintura.value = "";
+          quadril.value = "";
+          cintura.disabled = true;
+          quadril.disabled = true;
+          cintura.placeholder = "Não se aplica";
+          quadril.placeholder = "Não se aplica";
+        } else {
+          cintura.disabled = false;
+          quadril.disabled = false;
+          cintura.placeholder = "Ex: 70";
+          quadril.placeholder = "Ex: 96";
+        }
       }
     }
 
@@ -273,11 +314,21 @@
 
     function calcular() {
       const cliente = document.getElementById("cliente").value.trim() || "Cliente";
-      const modelo = document.getElementById("modelo").value;
+      const modeloSelecionado = document.getElementById("modelo").value;
+      let modelo = modeloSelecionado;
       const busto = document.getElementById("busto").value || "-";
       const cintura = document.getElementById("cintura").disabled ? "N/A" : (document.getElementById("cintura").value || "-");
       const quadril = document.getElementById("quadril").disabled ? "N/A" : (document.getElementById("quadril").value || "-");
       const comprimento = document.getElementById("comprimento").value || "-";
+      let textoMedidas = `Busto ${busto} | Cintura ${cintura} | Quadril ${quadril} | Comp. ${comprimento}`;
+
+      if (modeloSelecionado === "Outro") {
+        modelo = document.getElementById("outroModelo").value.trim() || "Outro";
+        const larg = document.getElementById("larguraOutro").value || "-";
+        const alt = document.getElementById("alturaOutro").value || "-";
+        textoMedidas += ` | Largura ${larg} | Altura ${alt}`;
+      }
+
       const linha = document.getElementById("linha").value.trim() || "A definir";
       const prazo = document.getElementById("prazo").value.trim() || "A combinar";
       const dataEntrega = document.getElementById("dataEntrega").value;
@@ -317,7 +368,7 @@
         `Olá, ${cliente}! Segue o orçamento da *Encantos Crochê e Artesanatos*:\n\n` +
         `• *Peça:* ${modelo}\n` +
         `• *Linha:* ${linha}\n` +
-        `• *Medidas (cm):* Busto ${busto} | Cintura ${cintura} | Quadril ${quadril} | Comp. ${comprimento}\n` +
+        `• *Medidas (cm):* ${textoMedidas}\n` +
         `• *Frete:* ${moeda(custoFrete)}\n` +
         `• *Prazo:* ${prazo}\n` +
         (dataEntrega ? `• *Previsão de entrega:* ${formatarDataBR(dataEntrega)}\n` : "") +
@@ -329,7 +380,7 @@
         cliente,
         modelo,
         linha,
-        medidas: `Busto ${busto} | Cintura ${cintura} | Quadril ${quadril} | Comp. ${comprimento}`,
+        medidas: textoMedidas,
         prazo,
         dataEntrega,
         frete: custoFrete,
@@ -342,15 +393,6 @@
     function enviarWhatsApp() {
       const url = `https://wa.me/?text=${encodeURIComponent(resumoTexto)}`;
       window.open(url, "_blank");
-    }
-
-    function dataBRparaISO(texto) {
-      if (!texto) return "";
-      const partes = texto.trim().split(/[-\/]/);
-      if (partes.length === 3 && partes[0].length === 2) {
-        return `${partes[2]}-${partes[1]}-${partes[0]}`;
-      }
-      return texto.trim();
     }
 
     function salvarPedido(status) {
@@ -413,7 +455,6 @@
       const container = document.getElementById("listaAgenda");
       let lista = carregarPedidos().filter(p => p.status === filtroAtual);
 
-      // Ordena pela data de entrega mais próxima
       lista.sort((a, b) => (a.dataEntrega || "9999-12-31").localeCompare(b.dataEntrega || "9999-12-31"));
 
       if (lista.length === 0) {
