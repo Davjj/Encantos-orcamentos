@@ -87,13 +87,37 @@
 
     <label for="lucro">Margem de lucro (%)</label>
     <input type="number" id="lucro" value="30">
+<div class="grid-2">
+      <div>
+        <label for="kmLoja">Km até o armarinho (só ida)</label>
+        <input type="number" id="kmLoja" step="0.1" placeholder="Ex: 6">
+      </div>
+      <div>
+        <label for="kmCliente">Km até a cliente (só ida)</label>
+        <input type="number" id="kmCliente" step="0.1" placeholder="Ex: 4">
+      </div>
+    </div>
 
+    <div class="grid-2">
+      <div>
+        <label for="consumoMoto">Consumo (km/L)</label>
+        <input type="number" id="consumoMoto" step="0.1" value="33">
+      </div>
+      <div>
+        <label for="precoGasolina">Gasolina (R$/L)</label>
+        <input type="number" id="precoGasolina" step="0.01" value="5.79">
+      </div>
+    </div>
+
+    <label for="desgasteKm">Desgaste da moto (R$/km)</label>
+    <input type="number" id="desgasteKm" step="0.01" value="0.08">
     <button class="btn-calc" onclick="calcular()">Calcular Orçamento</button>
 
     <div class="resultado" id="resultado">
       <h2>Resumo do Orçamento</h2>
       <div class="linha-res"><span>Material:</span> <span id="resMaterial">R$ 0,00</span></div>
       <div class="linha-res"><span>Mão de obra:</span> <span id="resMaoObra">R$ 0,00</span></div>
+      <div class="linha-res"><span>Frete:</span> <span id="resFrete">R$ 0,00</span></div>
       <div class="linha-res"><span>Lucro:</span> <span id="resLucro">R$ 0,00</span></div>
       <div class="linha-res total"><span>Valor Final:</span> <span id="resTotal">R$ 0,00</span></div>
       <button class="btn-whats" onclick="enviarWhatsApp()">Enviar no WhatsApp</button>
@@ -142,14 +166,25 @@ function atualizarCampos() {
       const valorHora = parseFloat(document.getElementById("valorHora").value) || 0;
       const margemLucro = parseFloat(document.getElementById("lucro").value) || 0;
 
-      const custoMaterial = precoNovelo * qtdNovelos;
+      const kmLoja = parseFloat(document.getElementById("kmLoja").value) || 0;
+      const kmCliente = parseFloat(document.getElementById("kmCliente").value) || 0;
+      const consumoMoto = parseFloat(document.getElementById("consumoMoto").value) || 33;
+      const precoGasolina = parseFloat(document.getElementById("precoGasolina").value) || 0;
+      const desgasteKm = parseFloat(document.getElementById("desgasteKm").value) || 0;
+
+      const custoKm = (precoGasolina / consumoMoto) + desgasteKm;
+      const custoArmarinho = (kmLoja * 2) * custoKm;
+      const custoFrete = (kmCliente * 2) * custoKm;
+
+      const custoMaterial = (precoNovelo * qtdNovelos) + custoArmarinho;
       const custoMaoObra = horas * valorHora;
-      const subtotal = custoMaterial + custoMaoObra;
+      const subtotal = custoMaterial + custoMaoObra + custoFrete;
       const lucro = subtotal * (margemLucro / 100);
       const total = subtotal + lucro;
 
       document.getElementById("resMaterial").textContent = moeda(custoMaterial);
       document.getElementById("resMaoObra").textContent = moeda(custoMaoObra);
+      document.getElementById("resFrete").textContent = moeda(custoFrete);
       document.getElementById("resLucro").textContent = moeda(lucro);
       document.getElementById("resTotal").textContent = moeda(total);
       document.getElementById("resultado").style.display = "block";
@@ -159,6 +194,7 @@ function atualizarCampos() {
         `• *Peça:* ${modelo}\n` +
         `• *Linha:* ${linha}\n` +
         `• *Medidas (cm):* Busto ${busto} | Cintura ${cintura} | Quadril ${quadril} | Comp. ${comprimento}\n\n` +
+        `• *Frete:* ${moeda(custoFrete)}\n` +
         `*Valor total:* ${moeda(total)}`;
     }
 
