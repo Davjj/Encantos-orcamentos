@@ -20,6 +20,7 @@
     .resultado h2 { margin: 0 0 10px; font-size: 1.1rem; color: #9d174d; }
     .linha-res { display: flex; justify-content: space-between; margin: 6px 0; font-size: 0.95rem; }
     .total { font-size: 1.25rem; font-weight: 800; color: #831843; border-top: 1px solid #f472b6; padding-top: 8px; margin-top: 8px; }
+    input:disabled { background-color: #e5e7eb; color: #9ca3af; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -31,7 +32,7 @@
     <input type="text" id="cliente" placeholder="Ex: Maria">
 
     <label for="modelo">Modelo da peça</label>
-    <select id="modelo">
+    <select id="modelo" onchange="atualizarCampos()">
       <option value="Top de crochê">Top de crochê</option>
       <option value="Saia">Saia</option>
       <option value="Biquíni">Biquíni</option>
@@ -101,7 +102,27 @@
 
   <script>
     let resumoTexto = "";
+function atualizarCampos() {
+      const modelo = document.getElementById("modelo").value;
+      const cintura = document.getElementById("cintura");
+      const quadril = document.getElementById("quadril");
 
+      if (modelo === "Top de crochê") {
+        cintura.value = "";
+        quadril.value = "";
+        cintura.disabled = true;
+        quadril.disabled = true;
+        cintura.placeholder = "Não se aplica";
+        quadril.placeholder = "Não se aplica";
+      } else {
+        cintura.disabled = false;
+        quadril.disabled = false;
+        cintura.placeholder = "Ex: 70";
+        quadril.placeholder = "Ex: 96";
+      }
+    }
+
+    atualizarCampos();
     function moeda(valor) {
       return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
