@@ -344,13 +344,22 @@
       window.open(url, "_blank");
     }
 
+    function dataBRparaISO(texto) {
+      if (!texto) return "";
+      const partes = texto.trim().split(/[-\/]/);
+      if (partes.length === 3 && partes[0].length === 2) {
+        return `${partes[2]}-${partes[1]}-${partes[0]}`;
+      }
+      return texto.trim();
+    }
+
     function salvarPedido(status) {
       if (!ultimoOrcamento) return;
 
       let dataFinal = ultimoOrcamento.dataEntrega;
       if (status === "confirmado" && !dataFinal) {
-        const digitada = prompt("Digite a data de entrega (AAAA-MM-DD), ex: 2027-02-15:");
-        if (digitada) dataFinal = digitada.trim();
+        const digitada = prompt("Digite a data de entrega (DD-MM-AAAA):", "15-02-2027");
+        if (digitada) dataFinal = dataBRparaISO(digitada);
       }
 
       const novo = { ...ultimoOrcamento, dataEntrega: dataFinal, status };
@@ -367,10 +376,11 @@
       const item = lista.find(p => p.id === id);
       if (!item) return;
 
-      const novaData = prompt("Confirme a data de entrega (AAAA-MM-DD):", item.dataEntrega || "2027-02-15");
+      const dataPadrao = item.dataEntrega ? formatarDataBR(item.dataEntrega).replace(/\//g, "-") : "15-02-2027";
+      const novaData = prompt("Confirme a data de entrega (DD-MM-AAAA):", dataPadrao);
       if (novaData === null) return;
 
-      item.dataEntrega = novaData.trim();
+      item.dataEntrega = dataBRparaISO(novaData);
       item.status = "confirmado";
       salvarPedidosStorage(lista);
       mudarFiltro("confirmado");
