@@ -100,7 +100,7 @@
     <!-- ABA 1: CALCULADORA -->
     <div id="abaCalc">
       <div class="aviso-edicao" id="avisoEdicao">
-        <span>✏️ Editando pedido de <strong id="nomeEdicao"></strong></span>
+        <span>Editando pedido de <strong id="nomeEdicao"></strong></span>
         <button onclick="cancelarEdicao()">Cancelar</button>
       </div>
 
@@ -176,6 +176,17 @@
 
       <div class="grid-2">
         <div>
+          <label for="aplicacoesDesc">Aplicações (opcional)</label>
+          <input type="text" id="aplicacoesDesc" placeholder="Ex: Pérolas, conchas, bojo...">
+        </div>
+        <div>
+          <label for="valorAplicacoes">Valor aplicações (R$)</label>
+          <input type="number" id="valorAplicacoes" step="0.01" placeholder="Ex: 10.00">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
           <label for="taxaFixa">Taxa fixa (R$)</label>
           <input type="number" id="taxaFixa" step="0.01" value="40.00">
         </div>
@@ -225,7 +236,7 @@
 
       <div class="resultado" id="resultado">
         <h2>Resumo do Orçamento</h2>
-        <div class="linha-res"><span>Material (c/ armarinho):</span> <span id="resMaterial">R$ 0,00</span></div>
+        <div class="linha-res"><span>Material (c/ aplic. + armarinho):</span> <span id="resMaterial">R$ 0,00</span></div>
         <div class="linha-res"><span>Taxa fixa:</span> <span id="resTaxaFixa">R$ 0,00</span></div>
         <div class="linha-res"><span>Mão de obra + Lucro:</span> <span id="resMaoLucro">R$ 0,00</span></div>
         <div class="linha-res"><span>Frete da entrega:</span> <span id="resFrete">R$ 0,00</span></div>
@@ -421,6 +432,8 @@
       }
 
       const linha = document.getElementById("linha").value.trim() || "A definir";
+      const aplicacoesDesc = document.getElementById("aplicacoesDesc").value.trim();
+      const valorAplicacoes = parseFloat(document.getElementById("valorAplicacoes").value) || 0;
       const prazo = document.getElementById("prazo").value.trim() || "A combinar";
       const dataEntrega = document.getElementById("dataEntrega").value;
 
@@ -439,8 +452,8 @@
       const custoArmarinho = (kmLoja * 2) * custoKm;
       const custoFrete = (kmCliente * 2) * custoKm;
 
-      // Nova fórmula: Taxa Fixa (R$ 40) + Multiplicador (3,7x) * Material + Frete
-      const custoMaterial = (precoNovelo * qtdNovelos) + custoArmarinho;
+      // Fórmula: Taxa Fixa (R$ 40) + Multiplicador (3,7x) * (Novelos + Aplicações + Armarinho) + Frete
+      const custoMaterial = (precoNovelo * qtdNovelos) + valorAplicacoes + custoArmarinho;
       const valorMultiplicado = custoMaterial * multiplicador;
       const maoObraELucro = valorMultiplicado - custoMaterial;
       const total = taxaFixa + valorMultiplicado + custoFrete;
@@ -458,6 +471,7 @@
         `Olá, ${cliente}! Segue o orçamento da *Encantos Crochê e Artesanatos*:\n\n` +
         `• *Peça:* ${modelo}\n` +
         `• *Linha:* ${linha}\n` +
+        (aplicacoesDesc ? `• *Aplicações:* ${aplicacoesDesc}\n` : "") +
         `• *Medidas (cm):* ${textoMedidas}\n` +
         `• *Frete:* ${moeda(custoFrete)}\n` +
         `• *Prazo:* ${prazo}\n` +
@@ -471,6 +485,8 @@
         whatsapp,
         modelo,
         linha,
+        aplicacoesDesc,
+        valorAplicacoes,
         medidas: textoMedidas,
         prazo,
         dataEntrega,
@@ -489,6 +505,8 @@
           alturaOutro: altVal,
           precoNovelo: document.getElementById("precoNovelo").value,
           qtdNovelos: document.getElementById("qtdNovelos").value,
+          aplicacoesDesc,
+          valorAplicacoes: document.getElementById("valorAplicacoes").value,
           taxaFixa: document.getElementById("taxaFixa").value,
           multiplicador: document.getElementById("multiplicador").value,
           kmLoja: document.getElementById("kmLoja").value,
@@ -546,6 +564,8 @@
         document.getElementById("alturaOutro").value = f.alturaOutro || "";
         document.getElementById("precoNovelo").value = f.precoNovelo || "";
         document.getElementById("qtdNovelos").value = f.qtdNovelos || "";
+        document.getElementById("aplicacoesDesc").value = f.aplicacoesDesc || "";
+        document.getElementById("valorAplicacoes").value = f.valorAplicacoes || "";
         document.getElementById("taxaFixa").value = f.taxaFixa || "40.00";
         document.getElementById("multiplicador").value = f.multiplicador || "3.7";
         document.getElementById("kmLoja").value = f.kmLoja || "";
@@ -559,6 +579,8 @@
         if (document.getElementById("modelo").value === "Outro") {
           document.getElementById("outroModelo").value = item.modelo || "";
         }
+        document.getElementById("aplicacoesDesc").value = item.aplicacoesDesc || "";
+        document.getElementById("valorAplicacoes").value = item.valorAplicacoes || "";
       }
 
       document.getElementById("nomeEdicao").textContent = item.cliente;
@@ -666,6 +688,7 @@
 
             <div class="card-detalhes" id="detalhes-${p.id}">
               <strong>WhatsApp:</strong> ${p.whatsapp || "Não informado"}<br>
+              ${p.aplicacoesDesc ? `<strong>Aplicações:</strong> ${p.aplicacoesDesc}<br>` : ""}
               <strong>Medidas (cm):</strong> ${p.medidas || "Não informadas"}<br>
               <strong>Prazo:</strong> ${p.prazo || "A combinar"}<br>
               <strong>Frete:</strong> ${moeda(p.frete || 0)}<br>
