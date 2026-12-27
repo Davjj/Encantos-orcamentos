@@ -176,17 +176,14 @@
 
       <div class="grid-2">
         <div>
-          <label for="horas">Horas de trabalho (total)</label>
-          <input type="number" id="horas" step="0.5" placeholder="Ex: 6">
+          <label for="taxaFixa">Taxa fixa (R$)</label>
+          <input type="number" id="taxaFixa" step="0.01" value="40.00">
         </div>
         <div>
-          <label for="valorHora">Valor da hora (R$)</label>
-          <input type="number" id="valorHora" step="0.01" value="15.00">
+          <label for="multiplicador">Multiplicador do material</label>
+          <input type="number" id="multiplicador" step="0.1" value="3.7">
         </div>
       </div>
-
-      <label for="lucro">Margem de lucro (%)</label>
-      <input type="number" id="lucro" value="30">
 
       <div class="grid-2">
         <div>
@@ -228,10 +225,10 @@
 
       <div class="resultado" id="resultado">
         <h2>Resumo do Orçamento</h2>
-        <div class="linha-res"><span>Material:</span> <span id="resMaterial">R$ 0,00</span></div>
-        <div class="linha-res"><span>Mão de obra:</span> <span id="resMaoObra">R$ 0,00</span></div>
-        <div class="linha-res"><span>Frete:</span> <span id="resFrete">R$ 0,00</span></div>
-        <div class="linha-res"><span>Lucro:</span> <span id="resLucro">R$ 0,00</span></div>
+        <div class="linha-res"><span>Material (c/ armarinho):</span> <span id="resMaterial">R$ 0,00</span></div>
+        <div class="linha-res"><span>Taxa fixa:</span> <span id="resTaxaFixa">R$ 0,00</span></div>
+        <div class="linha-res"><span>Mão de obra + Lucro:</span> <span id="resMaoLucro">R$ 0,00</span></div>
+        <div class="linha-res"><span>Frete da entrega:</span> <span id="resFrete">R$ 0,00</span></div>
         <div class="linha-res total"><span>Valor Final:</span> <span id="resTotal">R$ 0,00</span></div>
         <div class="linha-res sinal"><span>Sinal (50%):</span> <span id="resSinal">R$ 0,00</span></div>
 
@@ -285,19 +282,10 @@
         listaNuvem.push({ ...doc.data(), id: doc.id });
       });
 
-      // Migração única automática caso a nuvem esteja vazia e haja pedidos antigos locais
-      if (listaNuvem.length === 0 && pedidosEmMemoria.length > 0 && !localStorage.getItem("encantos_migrado")) {
-        localStorage.setItem("encantos_migrado", "1");
-        pedidosEmMemoria.forEach((p) => {
-          const docId = String(p.id || Date.now());
-          colecao.doc(docId).set({ ...p, id: docId });
-        });
-        return;
-      }
-
       pedidosEmMemoria = listaNuvem;
       localStorage.setItem("encantos_pedidos", JSON.stringify(listaNuvem));
       document.getElementById("syncStatus").textContent = "☁️ Sincronizado em tempo real";
+      document.getElementById("syncStatus").style.color = "#16a34a";
       atualizarContadores();
       if (document.getElementById("abaAgenda").style.display === "block") {
         renderizarAgenda();
@@ -438,9 +426,8 @@
 
       const precoNovelo = parseFloat(document.getElementById("precoNovelo").value) || 0;
       const qtdNovelos = parseFloat(document.getElementById("qtdNovelos").value) || 0;
-      const horas = parseFloat(document.getElementById("horas").value) || 0;
-      const valorHora = parseFloat(document.getElementById("valorHora").value) || 0;
-      const margemLucro = parseFloat(document.getElementById("lucro").value) || 0;
+      const taxaFixa = parseFloat(document.getElementById("taxaFixa").value) || 0;
+      const multiplicador = parseFloat(document.getElementById("multiplicador").value) || 0;
 
       const kmLoja = parseFloat(document.getElementById("kmLoja").value) || 0;
       const kmCliente = parseFloat(document.getElementById("kmCliente").value) || 0;
@@ -452,17 +439,17 @@
       const custoArmarinho = (kmLoja * 2) * custoKm;
       const custoFrete = (kmCliente * 2) * custoKm;
 
+      // Nova fórmula: Taxa Fixa (R$ 40) + Multiplicador (3,7x) * Material + Frete
       const custoMaterial = (precoNovelo * qtdNovelos) + custoArmarinho;
-      const custoMaoObra = horas * valorHora;
-      const subtotal = custoMaterial + custoMaoObra + custoFrete;
-      const lucro = subtotal * (margemLucro / 100);
-      const total = subtotal + lucro;
+      const valorMultiplicado = custoMaterial * multiplicador;
+      const maoObraELucro = valorMultiplicado - custoMaterial;
+      const total = taxaFixa + valorMultiplicado + custoFrete;
       const sinal = total / 2;
 
       document.getElementById("resMaterial").textContent = moeda(custoMaterial);
-      document.getElementById("resMaoObra").textContent = moeda(custoMaoObra);
+      document.getElementById("resTaxaFixa").textContent = moeda(taxaFixa);
+      document.getElementById("resMaoLucro").textContent = moeda(maoObraELucro > 0 ? maoObraELucro : 0);
       document.getElementById("resFrete").textContent = moeda(custoFrete);
-      document.getElementById("resLucro").textContent = moeda(lucro);
       document.getElementById("resTotal").textContent = moeda(total);
       document.getElementById("resSinal").textContent = moeda(sinal);
       document.getElementById("resultado").style.display = "block";
@@ -502,9 +489,8 @@
           alturaOutro: altVal,
           precoNovelo: document.getElementById("precoNovelo").value,
           qtdNovelos: document.getElementById("qtdNovelos").value,
-          horas: document.getElementById("horas").value,
-          valorHora: document.getElementById("valorHora").value,
-          lucro: document.getElementById("lucro").value,
+          taxaFixa: document.getElementById("taxaFixa").value,
+          multiplicador: document.getElementById("multiplicador").value,
           kmLoja: document.getElementById("kmLoja").value,
           kmCliente: document.getElementById("kmCliente").value,
           consumoMoto: document.getElementById("consumoMoto").value,
@@ -560,9 +546,8 @@
         document.getElementById("alturaOutro").value = f.alturaOutro || "";
         document.getElementById("precoNovelo").value = f.precoNovelo || "";
         document.getElementById("qtdNovelos").value = f.qtdNovelos || "";
-        document.getElementById("horas").value = f.horas || "";
-        document.getElementById("valorHora").value = f.valorHora || "15.00";
-        document.getElementById("lucro").value = f.lucro || "30";
+        document.getElementById("taxaFixa").value = f.taxaFixa || "40.00";
+        document.getElementById("multiplicador").value = f.multiplicador || "3.7";
         document.getElementById("kmLoja").value = f.kmLoja || "";
         document.getElementById("kmCliente").value = f.kmCliente || "";
         document.getElementById("consumoMoto").value = f.consumoMoto || "33";
