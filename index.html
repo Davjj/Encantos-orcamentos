@@ -23,6 +23,9 @@
     .aviso-edicao { display: none; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 10px 12px; border-radius: 10px; font-size: 0.86rem; margin-bottom: 12px; justify-content: space-between; align-items: center; }
     .aviso-edicao button { width: auto; margin: 0; padding: 5px 10px; font-size: 0.78rem; background: #92400e; color: #fff; border-radius: 6px; }
 
+    /* Estado da nuvem */
+    .sync-status { text-align: center; font-size: 0.78rem; color: #16a34a; font-weight: 600; margin-bottom: 10px; }
+
     /* Filtros da Agenda */
     .filtros { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 14px; }
     .filtro-btn { padding: 9px 4px; border: 1px solid #e5e7eb; background: #f9fafb; color: #444; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; margin-top: 0; }
@@ -87,6 +90,7 @@
   <div class="container">
     <h1>Encantos Crochê</h1>
     <p class="sub">Orçamentos e Agenda de Encomendas</p>
+    <div class="sync-status" id="syncStatus">☁️ Conectando à nuvem...</div>
 
     <div class="tabs">
       <button class="tab-btn active" id="tabCalc" onclick="abrirAba('calc')">Calcular Orçamento</button>
@@ -249,26 +253,65 @@
     </div>
   </div>
 
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <script>
+    // Configuração do Firebase - Encantos Crochê
+    const firebaseConfig = {
+      apiKey: "AIzaSyAOU9St1MBTvSRKKI73xFJmvJ3soIXR2L8",
+      authDomain: "encantos-croche.firebaseapp.com",
+      projectId: "encantos-croche",
+      storageBucket: "encantos-croche.firebasestorage.app",
+      messagingSenderId: "770997345496",
+      appId: "1:770997345496:web:5d9580241597b93ef28bad"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const colecao = db.collection("pedidos");
+
+    let pedidosEmMemoria = JSON.parse(localStorage.getItem("encantos_pedidos") || "[]");
     let resumoTexto = "";
     let ultimoOrcamento = null;
     let filtroAtual = "pendente";
     let editandoId = null;
 
-    function carregarPedidos() {
-      return JSON.parse(localStorage.getItem("encantos_pedidos") || "[]");
-    }
+    // Ouvinte em tempo real da nuvem (Firestore)
+    colecao.onSnapshot((snapshot) => {
+      const listaNuvem = [];
+      snapshot.forEach((doc) => {
+        listaNuvem.push({ ...doc.data(), id: doc.id });
+      });
 
-    function salvarPedidosStorage(lista) {
-      localStorage.setItem("encantos_pedidos", JSON.stringify(lista));
+      // Migração única automática caso a nuvem esteja vazia e haja pedidos antigos locais
+      if (listaNuvem.length === 0 && pedidosEmMemoria.length > 0 && !localStorage.getItem("encantos_migrado")) {
+        localStorage.setItem("encantos_migrado", "1");
+        pedidosEmMemoria.forEach((p) => {
+          const docId = String(p.id || Date.now());
+          colecao.doc(docId).set({ ...p, id: docId });
+        });
+        return;
+      }
+
+      pedidosEmMemoria = listaNuvem;
+      localStorage.setItem("encantos_pedidos", JSON.stringify(listaNuvem));
+      document.getElementById("syncStatus").textContent = "☁️ Sincronizado em tempo real";
       atualizarContadores();
-    }
+      if (document.getElementById("abaAgenda").style.display === "block") {
+        renderizarAgenda();
+      }
+    }, (erro) => {
+      console.error("Erro no Firebase:", erro);
+      document.getElementById("syncStatus").textContent = "⚠️ Modo offline (usando dados locais)";
+      document.getElementById("syncStatus").style.color = "#b45309";
+    });
 
     function atualizarContadores() {
-      const lista = carregarPedidos();
-      const pend = lista.filter(p => p.status === "pendente").length;
-      const conf = lista.filter(p => p.status === "confirmado").length;
-      const entr = lista.filter(p => p.status === "entregue").length;
+      const pend = pedidosEmMemoria.filter(p => p.status === "pendente").length;
+      const conf = pedidosEmMemoria.filter(p => p.status === "confirmado").length;
+      const entr = pedidosEmMemoria.filter(p => p.status === "entregue").length;
       document.getElementById("contPendente").textContent = pend;
       document.getElementById("contConfirmado").textContent = conf;
       document.getElementById("contEntregue").textContent = entr;
@@ -436,7 +479,7 @@
         `*Valor total:* ${moeda(total)}`;
 
       ultimoOrcamento = {
-        id: editandoId || Date.now(),
+        id: editandoId || String(Date.now()),
         cliente,
         whatsapp,
         modelo,
@@ -485,21 +528,19 @@
         if (digitada) dataFinal = dataBRparaISO(digitada);
       }
 
-      const novo = { ...ultimoOrcamento, id: Date.now(), dataEntrega: dataFinal, status };
-      const lista = carregarPedidos();
-      lista.push(novo);
-      salvarPedidosStorage(lista);
+      const novoId = String(Date.now());
+      const novo = { ...ultimoOrcamento, id: novoId, dataEntrega: dataFinal, status };
+      colecao.doc(novoId).set(novo);
 
       mudarFiltro(status);
       abrirAba("agenda");
     }
 
     function editarPedido(id) {
-      const lista = carregarPedidos();
-      const item = lista.find(p => p.id === id);
+      const item = pedidosEmMemoria.find(p => String(p.id) === String(id));
       if (!item) return;
 
-      editandoId = id;
+      editandoId = String(id);
       document.getElementById("cliente").value = item.cliente || "";
       document.getElementById("whatsapp").value = item.whatsapp || "";
       document.getElementById("linha").value = item.linha || "";
@@ -557,13 +598,11 @@
 
     function salvarEdicao() {
       if (!editandoId || !ultimoOrcamento) return;
-      const lista = carregarPedidos();
-      const idx = lista.findIndex(p => p.id === editandoId);
-      if (idx === -1) return;
+      const item = pedidosEmMemoria.find(p => String(p.id) === String(editandoId));
+      const statusAntigo = item ? item.status : "pendente";
 
-      const statusAntigo = lista[idx].status;
-      lista[idx] = { ...ultimoOrcamento, id: editandoId, status: statusAntigo };
-      salvarPedidosStorage(lista);
+      const atualizado = { ...ultimoOrcamento, id: String(editandoId), status: statusAntigo };
+      colecao.doc(String(editandoId)).set(atualizado);
 
       cancelarEdicao();
       mudarFiltro(statusAntigo);
@@ -571,46 +610,39 @@
     }
 
     function confirmarPendente(id) {
-      const lista = carregarPedidos();
-      const item = lista.find(p => p.id === id);
+      const item = pedidosEmMemoria.find(p => String(p.id) === String(id));
       if (!item) return;
 
       const dataPadrao = item.dataEntrega ? formatarDataBR(item.dataEntrega).replace(/\//g, "-") : "15-02-2027";
       const novaData = prompt("Confirme a data de entrega (DD-MM-AAAA):", dataPadrao);
       if (novaData === null) return;
 
-      item.dataEntrega = dataBRparaISO(novaData);
-      item.status = "confirmado";
-      salvarPedidosStorage(lista);
+      colecao.doc(String(id)).update({
+        dataEntrega: dataBRparaISO(novaData),
+        status: "confirmado"
+      });
       mudarFiltro("confirmado");
     }
 
     function marcarEntregue(id) {
-      const lista = carregarPedidos();
-      const item = lista.find(p => p.id === id);
-      if (!item) return;
-
-      item.status = "entregue";
-      salvarPedidosStorage(lista);
+      colecao.doc(String(id)).update({ status: "entregue" });
       mudarFiltro("entregue");
     }
 
     function apagarPedido(id) {
       if (!confirm("Deseja realmente apagar este pedido?")) return;
-      const lista = carregarPedidos().filter(p => p.id !== id);
-      salvarPedidosStorage(lista);
-      renderizarAgenda();
+      colecao.doc(String(id)).delete();
     }
 
     function reenviarWhats(id) {
-      const item = carregarPedidos().find(p => p.id === id);
+      const item = pedidosEmMemoria.find(p => String(p.id) === String(id));
       if (!item) return;
       window.open(gerarLinkWhats(item.whatsapp, item.mensagem), "_blank");
     }
 
     function renderizarAgenda() {
       const container = document.getElementById("listaAgenda");
-      let lista = carregarPedidos().filter(p => p.status === filtroAtual);
+      let lista = pedidosEmMemoria.filter(p => p.status === filtroAtual);
 
       lista.sort((a, b) => (a.dataEntrega || "9999-12-31").localeCompare(b.dataEntrega || "9999-12-31"));
 
@@ -623,18 +655,18 @@
         const badgeClass = p.status === "pendente" ? "b-pendente" : p.status === "confirmado" ? "b-confirmado" : "b-entregue";
         const badgeLabel = p.status === "pendente" ? "Pendente" : p.status === "confirmado" ? "Confirmado" : "Entregue";
 
-        let botoes = `<button class="btn-mini-whats" onclick="reenviarWhats(${p.id})">WhatsApp</button>`;
+        let botoes = `<button class="btn-mini-whats" onclick="reenviarWhats('${p.id}')">WhatsApp</button>`;
         if (p.status === "pendente") {
-          botoes += `<button class="btn-mini-ok" onclick="confirmarPendente(${p.id})">Confirmar</button>`;
+          botoes += `<button class="btn-mini-ok" onclick="confirmarPendente('${p.id}')">Confirmar</button>`;
         } else if (p.status === "confirmado") {
-          botoes += `<button class="btn-mini-entregue" onclick="marcarEntregue(${p.id})">Entregue</button>`;
+          botoes += `<button class="btn-mini-entregue" onclick="marcarEntregue('${p.id}')">Entregue</button>`;
         }
-        botoes += `<button class="btn-mini-edit" onclick="editarPedido(${p.id})">Editar</button>`;
-        botoes += `<button class="btn-mini-del" onclick="apagarPedido(${p.id})">X</button>`;
+        botoes += `<button class="btn-mini-edit" onclick="editarPedido('${p.id}')">Editar</button>`;
+        botoes += `<button class="btn-mini-del" onclick="apagarPedido('${p.id}')">X</button>`;
 
         return `
           <div class="card-pedido">
-            <div class="card-clicavel" onclick="toggleDetalhes(${p.id})">
+            <div class="card-clicavel" onclick="toggleDetalhes('${p.id}')">
               <div class="card-topo">
                 <span class="card-cliente">${p.cliente}</span>
                 <span class="badge ${badgeClass}">${badgeLabel}</span>
